@@ -1,0 +1,5 @@
+<div class="info">
+  Level: <span id="level">1</span> |
+  Time: <span id="time">60</span>s |
+  Target: <span id="target">100</span>
+</div>

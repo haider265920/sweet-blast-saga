@@ -1,0 +1,177 @@
+document.addEventListener("DOMContentLoaded", () => {
+
+  const board = document.getElementById("board");
+  const scoreDisplay = document.getElementById("score");
+  const levelDisplay = document.getElementById("level");
+  const timeDisplay = document.getElementById("time");
+  const targetDisplay = document.getElementById("target");
+
+  const width = 8;
+  const colors = ["red", "blue", "green", "yellow", "purple"];
+
+  let score = 0;
+  let level = 1;
+  let target = 100;
+  let timeLeft = 60;
+  let timer;
+  let squares = [];
+  let selected = null;
+
+  function randomColor() {
+    return colors[Math.floor(Math.random() * colors.length)];
+  }
+
+  function createBoard() {
+    board.innerHTML = "";
+    squares = [];
+
+    for (let i = 0; i < width * width; i++) {
+      const square = document.createElement("div");
+      square.setAttribute("id", i);
+      square.classList.add("candy");
+      square.classList.add(randomColor());
+      square.addEventListener("click", handleClick);
+      board.appendChild(square);
+      squares.push(square);
+    }
+  }
+
+  function handleClick() {
+    if (!selected) {
+      selected = this;
+      this.style.border = "2px solid white";
+    } else {
+      swapCandies(selected, this);
+      selected.style.border = "none";
+      selected = null;
+    }
+  }
+
+  function swapCandies(a, b) {
+    const id1 = parseInt(a.id);
+    const id2 = parseInt(b.id);
+
+    const validMoves = [id1 - 1, id1 + 1, id1 - width, id1 + width];
+    if (!validMoves.includes(id2)) return;
+
+    const temp = a.classList[1];
+    a.classList.replace(a.classList[1], b.classList[1]);
+    b.classList.replace(b.classList[1], temp);
+
+    if (!checkMatches()) {
+      a.classList.replace(a.classList[1], b.classList[1]);
+      b.classList.replace(b.classList[1], temp);
+    } else {
+      resolveBoard();
+    }
+  }
+
+  function checkMatches() {
+    let matchFound = false;
+
+    for (let i = 0; i < 62; i++) {
+      const notValid = [6,7,14,15,22,23,30,31,38,39,46,47,54,55];
+      if (notValid.includes(i)) continue;
+
+      const color = squares[i].classList[1];
+      if (
+        squares[i+1].classList[1] === color &&
+        squares[i+2].classList[1] === color
+      ) {
+        squares[i].classList.remove(color);
+        squares[i+1].classList.remove(color);
+        squares[i+2].classList.remove(color);
+        matchFound = true;
+        score += 10;
+      }
+    }
+
+    for (let i = 0; i < 48; i++) {
+      const color = squares[i].classList[1];
+      if (
+        squares[i+width].classList[1] === color &&
+        squares[i+width*2].classList[1] === color
+      ) {
+        squares[i].classList.remove(color);
+        squares[i+width].classList.remove(color);
+        squares[i+width*2].classList.remove(color);
+        matchFound = true;
+        score += 10;
+      }
+    }
+
+    scoreDisplay.textContent = score;
+
+    if (score >= target) {
+      nextLevel();
+    }
+
+    return matchFound;
+  }
+
+  function dropCandies() {
+    for (let i = width * width - 1; i >= 0; i--) {
+      if (!squares[i].classList[1]) {
+        if (i - width >= 0) {
+          const aboveColor = squares[i - width].classList[1];
+          if (aboveColor) {
+            squares[i].classList.add(aboveColor);
+            squares[i - width].classList.remove(aboveColor);
+          }
+        } else {
+          squares[i].classList.add(randomColor());
+        }
+      }
+    }
+  }
+
+  function resolveBoard() {
+    setTimeout(() => {
+      dropCandies();
+      if (checkMatches()) {
+        resolveBoard();
+      }
+    }, 200);
+  }
+
+  function startTimer() {
+    clearInterval(timer);
+    timeLeft = 60;
+    timeDisplay.textContent = timeLeft;
+
+    timer = setInterval(() => {
+      timeLeft--;
+      timeDisplay.textContent = timeLeft;
+
+      if (timeLeft <= 0) {
+        clearInterval(timer);
+        alert("Time Over! Try Again.");
+        resetLevel();
+      }
+    }, 1000);
+  }
+
+  function nextLevel() {
+    clearInterval(timer);
+    level++;
+    target += 100;
+    levelDisplay.textContent = level;
+    targetDisplay.textContent = target;
+    alert("Level " + level + " Start!");
+    resetLevel();
+  }
+
+  function resetLevel() {
+    score = 0;
+    scoreDisplay.textContent = score;
+    createBoard();
+    startTimer();
+  }
+
+  levelDisplay.textContent = level;
+  targetDisplay.textContent = target;
+
+  createBoard();
+  startTimer();
+
+});
